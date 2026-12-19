@@ -87,3 +87,183 @@ coverage.json
 /.backup/
 .backups/
 .backup/
+
+
+# >>> bodai-shared-gitignore >>>
+# Source of truth: crackerjack/templates/GITIGNORE_BODAI.md
+# Enforced by: crackerjack check `gitignore-conformance`
+# Fleet list: BODAI_REPO_REGISTRY.md (maintained in the mahavishnu repo;
+# resolved via $CRACKERJACK_BODAI_REGISTRY or a sibling mahavishnu checkout)
+# Do NOT remove the marker line above — `crackerjack gitignore sync` uses it
+# to detect already-applied state.
+
+# Local configuration overlay (per-machine / per-developer; never commit)
+# Patterns mirror mahavishnu/.gitignore §Local Configuration so all Bodai
+# repos ignore the same overlay set. The three files are: developer-local
+# overrides (`local.yaml`), the orchestrator-managed catalog (`ecosystem.yaml`),
+# and the per-machine fleet registry overlay (`registry_metadata.local.yaml`,
+# sibling of the tracked `registry_metadata.yaml`).
+settings/local.yaml
+settings/ecosystem.yaml
+settings/registry_metadata.local.yaml
+
+# Editor / pre-edit backups (foo.py.backup, foo.py.backup.json)
+*.backup
+*.backup.*
+*.bak
+# `.bak.` infix (e.g. `.gitignore.bak.20261004T104858Z`,
+# `foo.py.bak.20261004T104858Z`) — `*.bak` only matches a SUFFIX and silently
+# misses timestamped backups where `.bak` is followed by `.` + suffix.
+# Added 2026-10-05 after a session-buddy tool modifier wrote
+# `.gitignore.bak.20261004T104858Z` to the working tree and the existing
+# `*.bak` pattern failed to catch it on the next `git add`.
+*.bak.*
+.gitignore.bak.*
+*.tmpl
+# XDG mistake dirs (env var expansion failed; literal names)
+# Note: both `{` and `}` are escaped (`{` -> `[{]`, `}` -> `[}]`)
+# because gitignore parsers interpret `${...}` as a brace-expansion
+# alternate group; escaping only the open brace leaves a stray `}`.
+~
+[{]HOME[}]
+[{]XDG_DATA_HOME:-$HOME[}]
+# pytest-benchmark autosave cache (sibling of the tracked `benchmarks/` test suite)
+.benchmarks/
+
+# Coverage / complexity tool outputs (run artifacts — never track).
+# `.coverage*` matches the default coverage.py SQLite file plus any
+# variants a parallel runner or plugin writes (`.coverage.<host>.<pid>`,
+# `.coverage.<hash>`, etc.); `coverage.json` covers pytest-cov's JSON
+# report and Cracker's coverage snapshot; `complexipy*.json` covers
+# both legacy underscore (`complexipy_results_*.json`) and hyphen
+# (`complexipy-results.json`) variants — see crackerjack/.gitignore
+# lines around 58-62 and 256-262 for the per-repo provenance.
+.coverage*
+coverage.json
+complexipy*.json
+htmlcov/
+# pytest-testmon's per-checkout dependency map (test selection state).
+# The trailing glob also covers the SQLite sidecars testmon leaves behind
+# (.testmondata-shm, .testmondata-wal).
+.testmondata*
+# Crackerjack's project-local runtime directory: logs, AI-fix run history,
+# and the per-test JSON report the test phase writes
+# (.crackerjack/last-run-<uuid>.json). Runtime state, never source - a
+# `git add .` must not sweep a working tree's test results into a commit.
+.crackerjack/
+# Ignore new local test files; existing tracked tests remain versioned.
+/tests/
+# Static-analysis and tool cache outputs (pyscn reports, lint/scan caches).
+# These are local run artifacts written under the repository root and must
+# never be tracked. Carried here so every Bodai repo gets the same rule.
+.pyscn/
+.cache/
+# Vitest config timestamp cache
+vitest.config.js.timestamp-*.mjs
+# Playwright output cruft
+playwright-junit.xml
+playwright-report/
+playwright-results.json
+test-results/
+# Superpowers skill artifacts (local-only, per-project runtime).
+# All `.superpowers/` content is scratch: SDD controller workspace
+# (briefs, reports, ledger, review packages) and the brainstorm
+# visual-companion's mockup HTML+server-state. Plans and specs live
+# at docs/plans/ and docs/specs/ — committed under their canonical
+# paths, never under .superpowers/.
+.superpowers/
+
+# Understand-Anything knowledge graph (local-only, per-project runtime).
+# The `/understand` plugin writes its knowledge graph, structural
+# fingerprints, and scratch batches under `.ua/` in the analyzed project.
+# This is a local analysis artifact, regenerated on demand — it is not
+# source and must never be tracked. Carried here so the rule applies to
+# every Bodai repo that runs `/understand`, not just the one that
+# happened to need it first.
+.ua/
+
+# Session-Buddy local SQLite store (local-only, per-project runtime).
+# `skills.db` and its WAL/SHM siblings are runtime state written by the
+# session-buddy MCP server; they are regenerated on demand and are never
+# source. Same rationale as `.ua/` above — never track them.
+.session-buddy/
+
+# === Bodai `.claude/` policy ===
+# Default-deny the entire .claude/ tree, then narrow allowlist for the
+# canonical durable subtrees. Settings.local.json + runtime artifacts
+# stay untracked. Converges the fleet on a single shape (was divergent:
+# oneiric/mcp-common used blanket+allowlist, mahavishnu used targeted
+# blocks, akosha/session-buddy/crackerjack used .claude/* + allowlist).
+#
+# After `crackerjack gitignore sync` runs fleet-wide, per-repo cleanup
+# is still required for files already tracked that this block would
+# un-track (most notably mahavishnu's .claude/settings.local.json) —
+# gitignore changes don't un-track existing entries. Those require
+# `git rm --cached <path>` per file per repo.
+.claude/*
+!.claude/CLAUDE.md
+!.claude/settings.json
+# Canonical durable subtrees — track everywhere (empty dirs allowed
+# so future content lands without a gitignore edit):
+!.claude/decisions/
+!.claude/decisions/**
+!.claude/agents/
+!.claude/agents/**
+!.claude/commands/
+!.claude/commands/**
+!.claude/hooks/
+!.claude/hooks/**
+!.claude/skills/
+!.claude/skills/**
+!.claude/workflows/
+!.claude/workflows/**
+# Runtime artifacts — never track. Surface as first-class rules so
+# every contributor sees the policy at a glance:
+.claude/settings.local.json
+.claude/agents/.a2a_enrollment/
+.claude/agents/.archive/
+.claude/skills/*/.archive/
+.claude/workflows/.archive/
+# Generic .archive catchall — any directory named .archive (docs/plans/.archive,
+# session-buddy scratch dirs, etc.) should never be tracked. The bare
+# pattern matches at top level; the **/.archive/ form is explicit
+# deep matching as defense in depth. Both are needed because some
+# gitignore implementations short-circuit on the first match.
+.archive/
+**/.archive/
+.claude/backups/
+.claude/handoff/
+.claude/worktrees/
+.claude/worktree-snapshots/
+.claude/__pycache__/
+.claude/**/__pycache__/
+.claude/**/*~.tmp
+.claude/**/test_hook_*.txt
+.claude/**/hook_test_marker.txt
+# Runtime data dirs (per-repo scratch: DuckDB/SQLite caches, local state).
+# Added 2026-10-20 after akosha's data/warm/warm.db (274 KB) was found
+# tracked on main: c37dde2 (2026-09-26) untracked it and added a repo-local
+# rule, then f4a5376 ("chore: bump version", the next day) re-added the
+# binary and dropped the rule. A .gitignore rule only binds UNTRACKED
+# files, so once the artifact re-entered the index the rule stopped
+# mattering and could be deleted alongside it, leaving nothing to catch a
+# repeat. Carrying the rule here makes `crackerjack gitignore sync` apply
+# it fleet-wide instead of each repo rediscovering the gap.
+# Verified 2026-10-20: no tracked file under any data/ dir in akosha,
+# oneiric, mahavishnu, crackerjack, session-buddy or mcp-common.
+#
+# Superseded 2026-11-28: two of those repos DO now ship a tracked `data/`
+# subpackage -- crackerjack/data/ (the embedded agent schema) and
+# session_buddy/data/ (the intent detector's pattern file). The rule
+# binds the packaging build even though it does not bind the index:
+# hatchling applies the ignore patterns without consulting git's index,
+# so a tracked file under data/ is dropped from the wheel and the
+# installed package cannot read it. The shared rule stays, because it is
+# what keeps akosha's runtime databases out of the index; a repo that
+# ships package data negates it LOCALLY, outside this block, so the
+# sync does not overwrite it:
+#
+#     !crackerjack/data/       # in crackerjack/.gitignore
+#     !session_buddy/data/     # in session-buddy/.gitignore
+data/
+# <<< bodai-shared-gitignore <<<
